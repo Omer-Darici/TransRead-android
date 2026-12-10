@@ -76,6 +76,24 @@ olarak, özgün dildeki karşılığını ise altında gösterir.
 | Seçim kartı | Kelime, özgün karşılığı, diğer anlamları, cümledeki yeri; kopyala ve seslendir |
 | Ayarlar | Hedef dil, beş tema, sayfa görünümü (normal / gece), çeviri punto ölçeği, önbellek |
 
+### Tasarımı Android Studio'da görmek
+
+Compose projesinde `res/layout/activity_main.xml` **yoktur**: ekranlar Kotlin
+ile yazılır. Tasarımın Studio'daki karşılığı `ui/Onizleme.kt` dosyasıdır.
+
+1. `app/src/main/java/app/transread/android/ui/Onizleme.kt` dosyasını açın.
+2. Editörün sağ üstündeki **Split** veya **Design** sekmesine basın.
+3. Sağ panelde önizlemeler listelenir: *Boş ekran · Koyu*, *Boş ekran · Açık ·
+   EN*, *Seçim kartı*, *Sayfa · durumlar*.
+
+Önizlemeler uygulama derlemesine girmez (`ui-tooling-preview` yalnızca tasarım
+zamanı bağımlılığıdır). Yeni ekran eklerken aynı dosyaya bir `@Preview`
+kopyası eklemek yeterli.
+
+Projede kalan XML dosyaları: `AndroidManifest.xml`, `res/values/themes.xml`,
+`res/values/strings.xml`, `res/drawable/ic_*.xml`,
+`res/xml/paylasim_yollari.xml`.
+
 ### Arayüz dili
 
 Arayüz dört dilde: **Türkçe, English, Deutsch, Español** (yalnızca mobil

@@ -101,6 +101,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
 
+    // Tasarim onizlemeleri: Android Studio'da "Design/Split" sekmesi bunlari
+    // cizer. Compose'da layout XML'i yok; tasarim @Preview ile gorulur.
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
     // PDF metnini KONUMLU cikarir (PdfRenderer yalnizca goruntu verir).
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
