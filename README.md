@@ -63,7 +63,31 @@ olarak, özgün dildeki karşılığını ise altında gösterir.
 - **Tek dokunma** → kelimenin özgün dildeki karşılığı + diğer anlamları +
   karşılığın özgün cümle içindeki yeri
 - **Uzun basma** → bloğun tamamı, özgün metniyle (ağ gerekmez)
+- **Boş alana dokunma** → kart kapanır
+- **İki parmak** → sayfayı yakınlaştır (alt çubuktaki −/%/+ da çalışır)
 - **Ara** (büyüteç) → çevrilmiş metinde arama, sonuçlar sayfa sayfa
+
+### Ekranlar
+
+| Yer | Ne var |
+|---|---|
+| Üst çubuk | Belge adı + durum satırı, arama, taşma menüsü (belge aç/kapat, içindekiler, sayfaya git, paylaş, ayarlar) |
+| Alt çubuk | Önceki/sonraki sayfa, sayfa numarası (dokununca sayfaya git), yakınlaştırma |
+| Seçim kartı | Kelime, özgün karşılığı, diğer anlamları, cümledeki yeri; kopyala ve seslendir |
+| Ayarlar | Hedef dil, beş tema, sayfa görünümü (normal / gece), çeviri punto ölçeği, önbellek |
+
+### Sürüm notları
+
+**1.1.0**
+
+- Sayfa kartı, durum etiketleri, boş ekran ve ayarlar paneli yenilendi.
+- Gece sayfası: sayfa görüntüsü ters çevrilir, çeviri katmanı koyu kâğıda göre
+  yazılır; kapak dikdörtgenleri görünmez.
+- Yakınlaştırma (%75–%300), sayfaya git, içindekiler, çevrilmiş PDF paylaşımı.
+- Seçim kartında kopyala ve seslendir; kart artık sayfaya dokununca kapanır.
+- Açıkken gelen yeni PDF artık belgeyi değiştirir (önceden sessizce yok
+  sayılıyordu).
+- Arama açılınca klavye kendiliğinden açılır.
 
 ## Bilinen sınırlar
 

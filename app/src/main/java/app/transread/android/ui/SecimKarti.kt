@@ -28,6 +28,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.transread.android.metin.MetinCikarici
+import app.transread.android.R
 
 /**
  * Secim karti: secilen kelime, ozgun dildeki karsiligi, diger anlamlari ve
@@ -46,6 +47,8 @@ fun SecimKarti(
     yukleniyor: Boolean,
     palet: Palet,
     onKapat: () -> Unit,
+    onKopyala: () -> Unit,
+    onSeslendir: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val baslik = remember(secim) {
@@ -59,7 +62,7 @@ fun SecimKarti(
 
     // "Cumlede" satiri kaynak dilde yazilir: cevrilmis bir kelimenin karsiligi
     // ancak ozgun cumlede anlam kazanir.
-    val (cumle, cumleVurgu) = remember(secim, karsilik) { cumleVeVurgu(secim, karsilik) }
+    val satir = remember(secim, karsilik) { cumleVeVurgu(secim, karsilik) }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -76,6 +79,8 @@ fun SecimKarti(
                     color = palet.text,
                     modifier = Modifier.weight(1f),
                 )
+                KartDugmesi(R.drawable.ic_kopyala, "Kopyala", palet, onKopyala)
+                KartDugmesi(R.drawable.ic_seslendir, "Seslendir", palet, onSeslendir)
                 IconButton(onClick = onKapat, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "Kapat", tint = palet.muted)
                 }
@@ -118,13 +123,13 @@ fun SecimKarti(
                 }
             }
 
-            if (cumle.isNotBlank()) {
+            if (satir.metin.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.Top) {
-                    Text("Cümlede", color = palet.muted, fontSize = 11.sp)
+                    Text(satir.etiket, color = palet.muted, fontSize = 11.sp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = vurgula(cumle, cumleVurgu, palet),
+                        text = vurgula(satir.metin, satir.vurgu, palet),
                         color = palet.text,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
@@ -136,23 +141,48 @@ fun SecimKarti(
     }
 }
 
+/** Kart ustundeki kucuk simge dugmesi. */
+@Composable
+private fun KartDugmesi(simge: Int, etiket: String, palet: Palet, tikla: () -> Unit) {
+    IconButton(onClick = tikla, modifier = Modifier.size(32.dp)) {
+        Icon(
+            painter = androidx.compose.ui.res.painterResource(simge),
+            contentDescription = etiket,
+            tint = palet.muted,
+            modifier = Modifier.size(15.dp),
+        )
+    }
+}
+
+/**
+ * Kartin alt satiri: etiket + kaynak dildeki metin + isaretlenecek kelime.
+ *
+ * [vurgu] bos ise metin isaretsiz yazilir (satir yine gosterilir).
+ */
+private data class CumleSatiri(val etiket: String, val metin: String, val vurgu: String)
+
 /**
  * "Cumlede" satirini ve isaretlenecek kelimeyi sec.
  *
  * Ters ceviri tek kelime yerine bir deyim dondurebilir ("duvarina" -> "on the
  * wall"); deyim ozgun metinde birebir gecmese de icindeki kelimelerden biri
  * gecebilir. Once deyimin tamami, sonra en uzun kelimeleri denenir — kisa
- * edatlar yanlis yeri isaretler. Hicbiri bulunamazsa satir gizlenir:
- * kelimeyi icermeyen bir paragraf basi gostermek yaniltiyordu.
+ * edatlar yanlis yeri isaretler.
+ *
+ * Hicbir aday ozgun metinde gecmiyorsa (ters ceviri baska bir sozcuk secmis
+ * olabilir) blok kisa ise oldugu gibi "Orijinal" etiketiyle gosterilir:
+ * basligin/alt basligin Ingilizcesi kullanicinin aradigi sey oluyor. Uzun
+ * paragraflarda bu satir gizlenir — kelimeyi icermeyen bir parca gostermek
+ * yaniltiyordu.
  */
-private fun cumleVeVurgu(secim: KelimeSecimi, karsilik: String?): Pair<String, String> {
-    if (secim.tam) return "" to ""
+private fun cumleVeVurgu(secim: KelimeSecimi, karsilik: String?): CumleSatiri {
+    if (secim.tam) return CumleSatiri("", "", "")
     val orijinal = secim.orijinal
-    if (orijinal.isBlank()) return "" to ""
+    if (orijinal.isBlank()) return CumleSatiri("", "", "")
 
     // Blok cevrilmemis: secilen kelime zaten kaynak dilde.
     if (!secim.cevrilmis) {
-        return MetinCikarici.cumleBul(orijinal, secim.kelime) to secim.kelime
+        return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, secim.kelime), secim.kelime)
     }
 
     val adaylar = buildList {
@@ -166,17 +196,20 @@ private fun cumleVeVurgu(secim: KelimeSecimi, karsilik: String?): Pair<String, S
 
     for (aday in adaylar) {
         if (sinirdaVar(orijinal, aday)) {
-            return MetinCikarici.cumleBul(orijinal, aday) to aday
+            return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, aday), aday)
         }
     }
     // Sinir gozetmeyen eslesme yalnizca cumleyi BULMAK icin kullanilir;
     // vurgu yapilmaz ("wall" -> "seawall" icinde isaretlenmemeli).
     for (aday in adaylar) {
         if (orijinal.contains(aday, ignoreCase = true)) {
-            return MetinCikarici.cumleBul(orijinal, aday) to ""
+            return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, aday), "")
         }
     }
-    return "" to ""
+    if (orijinal.length <= 240) {
+        return CumleSatiri("Orijinal", orijinal, "")
+    }
+    return CumleSatiri("", "", "")
 }
 
 /**
@@ -214,6 +247,10 @@ private fun sinirdaVar(metin: String, aday: String): Boolean {
 
 /** Cumle icinde gecen kelimeyi kalin + isaretli yazar. */
 private fun vurgula(cumle: String, kelime: String, palet: Palet): AnnotatedString = buildAnnotatedString {
+    if (kelime.isBlank()) {
+        append(cumle)
+        return@buildAnnotatedString
+    }
     val yer = cumle.indexOf(kelime, ignoreCase = true)
     if (yer < 0) {
         append(cumle)

@@ -38,6 +38,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.transread.android.metin.Diller
 
+@Composable
+private fun BoyutDugmesi(metin: String, palet: Palet, aktif: Boolean, tikla: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .background(palet.panel, RoundedCornerShape(8.dp))
+            .clickable(enabled = aktif, onClick = tikla),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            metin,
+            color = if (aktif) palet.text else palet.border,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AyarlarPaneli(
@@ -45,8 +63,12 @@ fun AyarlarPaneli(
     tema: Tema,
     hedef: String,
     onbellekBoyut: Int,
+    gece: Boolean,
+    puntoOlcek: Float,
     onTema: (Tema) -> Unit,
     onHedef: (String) -> Unit,
+    onGece: (Boolean) -> Unit,
+    onPuntoOlcek: (Float) -> Unit,
     onOnbellekTemizle: () -> Unit,
     onKapat: () -> Unit,
 ) {
@@ -105,6 +127,62 @@ fun AyarlarPaneli(
                             fontWeight = if (secili) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // --- Sayfa gorunumu ---
+            Text("Sayfa görünümü", color = palet.muted, fontSize = 11.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to "Normal", true to "Gece (ters)").forEach { (deger, etiket) ->
+                    val secili = gece == deger
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                if (secili) palet.accent else palet.panel,
+                                RoundedCornerShape(9.dp),
+                            )
+                            .clickable { onGece(deger) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            etiket,
+                            color = if (secili) palet.onAccent else palet.muted,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (secili) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // --- Ceviri yazi boyutu ---
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Çeviri yazı boyutu", color = palet.text, fontSize = 13.5.sp)
+                    Text(
+                        "Sayfadaki çevirinin puntosu",
+                        color = palet.muted,
+                        fontSize = 11.5.sp,
+                    )
+                }
+                BoyutDugmesi("−", palet, puntoOlcek > 0.71f) {
+                    onPuntoOlcek((puntoOlcek - 0.1f).coerceAtLeast(0.7f))
+                }
+                Text(
+                    "${(puntoOlcek * 100).toInt()}%",
+                    color = palet.text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                BoyutDugmesi("+", palet, puntoOlcek < 1.79f) {
+                    onPuntoOlcek((puntoOlcek + 0.1f).coerceAtMost(1.8f))
                 }
             }
 

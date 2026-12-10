@@ -10,12 +10,17 @@ import app.transread.android.metin.Blok
 import app.transread.android.metin.MetinCikarici
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.Closeable
 import java.io.File
 import java.io.StringWriter
 import kotlin.math.roundToInt
+
+/** Icindekiler satiri. `sayfa` 0 tabanlidir; -1 ise hedef cozulemedi. */
+data class Baslik(val metin: String, val sayfa: Int, val derinlik: Int)
 
 /**
  * Acilmis bir PDF.
@@ -72,6 +77,37 @@ class PdfBelgesi private constructor(
     /** Sayfanin metnini konumlu parcaciklardan paragraf bloklarina cevirir. */
     @Synchronized
     fun bloklar(index: Int): List<Blok> = MetinCikarici.bloklar(parcaciklar(index))
+
+    /**
+     * PDF'in yer imi agaci (varsa).
+     *
+     * `sayfa` 0 tabanlidir; hedefi cozulemeyen baslikler -1 alir ve listede
+     * tiklanamaz olur. Derinlik 3 ile sinirli: bazi belgelerde agac cok derin.
+     */
+    @Synchronized
+    fun icindekiler(): List<Baslik> {
+        val kok = runCatching { belge.documentCatalog.documentOutline }.getOrNull()
+            ?: return emptyList()
+        val liste = mutableListOf<Baslik>()
+
+        fun gez(ilk: PDOutlineItem?, derinlik: Int) {
+            var oge = ilk
+            var sayac = 0
+            while (oge != null && sayac < 500) {
+                val metin = runCatching { oge!!.title }.getOrNull()?.trim().orEmpty()
+                val sayfa = runCatching {
+                    (oge!!.destination as? PDPageDestination)?.pageNumber?.minus(1) ?: -1
+                }.getOrDefault(-1)
+                if (metin.isNotEmpty()) liste.add(Baslik(metin, sayfa, derinlik))
+                if (derinlik < 3) runCatching { gez(oge!!.firstChild, derinlik + 1) }
+                oge = runCatching { oge!!.nextSibling }.getOrNull()
+                sayac++
+            }
+        }
+
+        runCatching { gez(kok.firstChild, 0) }
+        return liste
+    }
 
     @Synchronized
     fun parcaciklar(index: Int): List<app.transread.android.metin.Parcacik> {

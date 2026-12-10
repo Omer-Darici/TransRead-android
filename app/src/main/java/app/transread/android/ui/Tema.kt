@@ -87,6 +87,19 @@ data class Palet(
     /* Kagit her temada beyazdir: PDF icerigi beyaz varsayar. */
     val kagit: Color get() = Color.White
     val murekkep: Color get() = Color(0xFF14181C)
+
+    /**
+     * Gece okuma: sayfa goruntusu ters cevrilir, kapak ve yazi da koyu olur.
+     * Beyaz sayfa karanlik odada goz kamastiriyordu.
+     *
+     * `geceKagit`, ters cevirmede beyazin dustugu tonla AYNI olmali; yoksa
+     * ceviri kapaklari sayfada acik dikdortgenler olarak gorunur.
+     */
+    val geceKagit: Color get() = Color(0xFF0E0E0E)
+    val geceMurekkep: Color get() = Color(0xFFE6EAEE)
+
+    /** Vurgu cercevesi ve secim tonlari icin saydam turevler. */
+    fun vurgu(alfa: Float): Color = accentText.copy(alpha = alfa)
 }
 
 @Composable

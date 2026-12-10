@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +45,8 @@ data class SayfaDurumu(
     val ceviriyor: Boolean = false,
     val hata: Boolean = false,
     val yukleniyor: Boolean = true,
+    /** Metin cikarma bitti mi? Bitmeden `bloklar` bos gorunur. */
+    val metinHazir: Boolean = false,
 ) {
     /**
      * Compose'un `aspectRatio` olcusu EN/BOY'dur. Ters yazilinca sayfa
@@ -79,6 +83,26 @@ private data class Cizim(
 )
 
 /**
+ * Sayfa goruntusunu ters cevirir (gece okuma).
+ *
+ * Saf ters cevirme beyazi tam siyaha tasir; kapak dikdortgenleri sayfada
+ * hafif acik kutular olarak gorunuyordu. Bu yuzden cikis araligi
+ * [14, 254]'e sikistirilir: ters cevrilmis kagit `Palet.geceKagit` ile
+ * birebir ayni tona duser ve kapak gorunmez olur.
+ *
+ * out = -0.94 * in + 254
+ */
+private val TERS_RENK: ColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix().apply {
+        setToScale(-0.94f, -0.94f, -0.94f, 1f)
+        // 5. kolon kanal ofsetidir (0..255 olcegi).
+        values[4] = 254f
+        values[9] = 254f
+        values[14] = 254f
+    }
+)
+
+/**
  * Sayfa: PDF goruntusu + ceviri katmani.
  *
  * Cevrilen her blok icin once kagıt rengiyle bir kapak cizilir (orijinal
@@ -96,15 +120,23 @@ fun SayfaGorunumu(
     onKelime: (KelimeSecimi) -> Unit,
     onCumle: (KelimeSecimi) -> Unit,
     modifier: Modifier = Modifier,
+    gece: Boolean = false,
+    puntoOlcek: Float = 1f,
+    /** Metne denk gelmeyen dokunus: acik secim karti kapatilir. */
+    onBosTik: () -> Unit = {},
 ) {
     val yogunluk = LocalDensity.current
     val olcer = rememberTextMeasurer(cacheSize = 64)
+
+    val kagitRengi = if (gece) palet.geceKagit else palet.kagit
+    val murekkepRengi = if (gece) palet.geceMurekkep else palet.murekkep
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val genislikPx = constraints.maxWidth.toFloat()
         val olcek = if (durum.genislikPt > 0f) genislikPx / durum.genislikPt else 1f
 
-        val cizimler = remember(durum.ceviriler, durum.bloklar, olcek, rtl, palet) {            durum.bloklar.mapIndexedNotNull { i, blok ->
+        val cizimler = remember(durum.ceviriler, durum.bloklar, olcek, rtl, palet, gece, puntoOlcek) {
+            durum.bloklar.mapIndexedNotNull { i, blok ->
                 val ceviri = durum.ceviriler[i]?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
                 val kutu = Rect(
                     blok.x0 * olcek,
@@ -113,7 +145,7 @@ fun SayfaGorunumu(
                     blok.y1 * olcek,
                 )
                 if (kutu.width < 4f || kutu.height < 4f) return@mapIndexedNotNull null
-                Cizim(blok, kutu, sigdir(olcer, ceviri, palet, kutu, blok, olcek, yogunluk, rtl))
+                Cizim(blok, kutu, sigdir(olcer, ceviri, murekkepRengi, kutu, blok, olcek, yogunluk, rtl, puntoOlcek))
             }
         }
 
@@ -126,11 +158,14 @@ fun SayfaGorunumu(
                 .fillMaxSize()
                 // Secim cizilmis ceviri duzeninden hesaplandigi icin `cizimler`
                 // de anahtar: dil degisince dokunma alani tazelenmeli.
-                .pointerInput(cizimler, durum.bloklar, olcek, genislikPx) {
+                .pointerInput(cizimler, durum.bloklar, olcek, genislikPx, onBosTik) {
                     detectTapGestures(
                         onTap = { nokta ->
-                            secimBul(olcer, cizimler, durum.bloklar, nokta, olcek, yogunluk, sayfa, tamBlok = false)
-                                ?.let(onKelime)
+                            val secilen = secimBul(
+                                olcer, cizimler, durum.bloklar, nokta, olcek, yogunluk, sayfa,
+                                tamBlok = false,
+                            )
+                            if (secilen != null) onKelime(secilen) else onBosTik()
                         },
                         onLongPress = { nokta ->
                             secimBul(olcer, cizimler, durum.bloklar, nokta, olcek, yogunluk, sayfa, tamBlok = true)
@@ -143,6 +178,7 @@ fun SayfaGorunumu(
                 drawImage(
                     image = resim.asImageBitmap(),
                     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                    colorFilter = if (gece) TERS_RENK else null,
                 )
             }
 
@@ -150,7 +186,7 @@ fun SayfaGorunumu(
                 val kutu = cizim.kutu
                 // Kapak: orijinal metni gizle. 1px tasma kenar bosluklarini kapatir.
                 drawRect(
-                    color = palet.kagit,
+                    color = kagitRengi,
                     topLeft = Offset(kutu.left - 1f, kutu.top - 1f),
                     size = androidx.compose.ui.geometry.Size(kutu.width + 2f, kutu.height + 2f),
                 )
@@ -186,16 +222,17 @@ fun SayfaGorunumu(
 private fun sigdir(
     olcer: TextMeasurer,
     metin: String,
-    palet: Palet,
+    murekkep: Color,
     kutu: Rect,
     blok: Blok,
     olcek: Float,
     yogunluk: Density,
     rtl: Boolean,
+    puntoOlcek: Float,
 ): TextLayoutResult {
     val genislik = max(1, (kutu.width - 2f).roundToInt())
     val yukseklik = kutu.height - 1f
-    val temel = TextStyle(color = palet.murekkep)
+    val temel = TextStyle(color = murekkep)
     val enKucuk = 4.5f
 
     fun olc(sp: Float): TextLayoutResult = olcer.measure(
@@ -206,8 +243,8 @@ private fun sigdir(
         maxLines = Int.MAX_VALUE,
     )
 
-    // Orijinal punto: PDF puntosu -> px -> dp (sp).
-    var sp = (blok.punto * olcek / yogunluk.density).coerceIn(enKucuk, 48f)
+    // Orijinal punto: PDF puntosu -> px -> dp (sp), kullanicinin yazi olcegiyle.
+    var sp = (blok.punto * olcek / yogunluk.density * puntoOlcek).coerceIn(enKucuk, 48f)
     var duzen = olc(sp)
 
     if (duzen.size.height > yukseklik || duzen.size.width > genislik) {

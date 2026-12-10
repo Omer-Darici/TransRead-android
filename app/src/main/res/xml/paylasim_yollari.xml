@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Disa aktarilan cevrilmis PDF'ler burada tutulur ve paylasilir. -->
+    <cache-path name="paylasim" path="paylasim/" />
+</paths>
