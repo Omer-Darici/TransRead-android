@@ -217,44 +217,60 @@ fun AyarlarPaneli(
     }
 
     if (dilSecici) {
-        AlertDialog(
-            onDismissRequest = { dilSecici = false },
-            containerColor = palet.surface,
-            title = { Text("Hedef dil", color = palet.text) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(Diller.LISTE.filter { it.kod != "auto" }) { dil ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onHedef(dil.kod)
-                                    dilSecici = false
-                                }
-                                .padding(vertical = 11.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                dil.ad,
-                                color = if (dil.kod == hedef) palet.accentText else palet.text,
-                                fontSize = 14.sp,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (dil.kod == hedef) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = palet.accentText,
-                                    modifier = Modifier.size(18.dp),
-                                )
+        DilSecici(palet = palet, hedef = hedef, onHedef = onHedef, onKapat = { dilSecici = false })
+    }
+}
+
+/**
+ * Hedef dil secimi.
+ *
+ * Ayarlar panelinin icinden cikarildi: bos ekrandaki "Ceviri dili" satiri da
+ * ayni listeyi acar, boylece dil secimi menude sakli kalmaz.
+ */
+@Composable
+fun DilSecici(
+    palet: Palet,
+    hedef: String,
+    onHedef: (String) -> Unit,
+    onKapat: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onKapat,
+        containerColor = palet.surface,
+        title = { Text("Hedef dil", color = palet.text) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(Diller.LISTE.filter { it.kod != "auto" }) { dil ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onHedef(dil.kod)
+                                onKapat()
                             }
+                            .padding(vertical = 11.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            dil.ad,
+                            color = if (dil.kod == hedef) palet.accentText else palet.text,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (dil.kod == hedef) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = palet.accentText,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { dilSecici = false }) { Text("Kapat", color = palet.accentText) }
-            },
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onKapat) { Text("Kapat", color = palet.accentText) }
+        },
+    )
 }

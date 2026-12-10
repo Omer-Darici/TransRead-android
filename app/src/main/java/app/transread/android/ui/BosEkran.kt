@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -43,35 +46,43 @@ import androidx.compose.ui.unit.sp
 fun BosEkran(
     palet: Palet,
     sonBelge: String?,
+    dilAdi: String,
+    temaAdi: String,
     onDevam: () -> Unit,
     onAc: () -> Unit,
     onOrnek: () -> Unit,
+    onDil: () -> Unit,
+    onTema: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 26.dp),
+            // Kucuk ekranlarda (360x640dp) icerik tasabiliyor: kaydirilabilir
+            // olsun, alt satirlar kirpilmasin.
+            .verticalScroll(rememberScrollState())
+            // Gezinme cubugu altindaki son satir (gizlilik notu) kirpiliyordu.
+            .navigationBarsPadding()
+            .padding(horizontal = 26.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier
-                .size(width = 156.dp, height = 110.dp),
+            modifier = Modifier.size(width = 132.dp, height = 96.dp),
             contentAlignment = Alignment.Center,
         ) {
             CeviriGorseli(palet)
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(14.dp))
 
         Text(
             "Çeviri sayfanın üzerine otursun",
             color = palet.text,
-            fontSize = 19.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             "İngilizce bir PDF açın. Punto, satır aralığı ve hizalama yerinde kalır; " +
                 "çeviri orijinal metnin tam üstüne yazılır.",
@@ -81,11 +92,26 @@ fun BosEkran(
             textAlign = TextAlign.Center,
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
 
         BirincilDugme("PDF aç", palet, onAc)
         Spacer(Modifier.height(10.dp))
         IkincilDugme("Örnek belgeyi dene", palet, onOrnek)
+
+        // Uygulama "yalnizca Turkce" gibi durmasin: hedef dil ve tema burada,
+        // tek dokunusla. Ayarlar panelinde de var; buradaki kisayol kesif icin.
+        Spacer(Modifier.height(14.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(palet.surface)
+                .border(1.dp, palet.border, RoundedCornerShape(12.dp)),
+        ) {
+            AyarSatiri("Çeviri dili", dilAdi, palet, onDil)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(palet.border))
+            AyarSatiri("Tema", temaAdi, palet, onTema)
+        }
 
         if (sonBelge != null) {
             Spacer(Modifier.height(16.dp))
@@ -116,13 +142,38 @@ fun BosEkran(
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        // Gizlilik notu ayarlar panelinde tam haliyle duruyor; burada yer
+        // kaplamamasi icin tek satirlik kisaltilmis hali veriliyor.
+        Spacer(Modifier.height(14.dp))
 
         Text(
-            "PDF cihazdan çıkmaz; yalnızca metin parçaları çeviri servisine gider.",
+            "PDF cihazdan çıkmaz, yalnızca metin parçaları gider.",
             color = palet.muted,
-            fontSize = 11.sp,
+            fontSize = 10.5.sp,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Bos ekrandaki ayar satiri: solda etiket, sagda secili deger + ok.
+ */
+@Composable
+private fun AyarSatiri(etiket: String, deger: String, palet: Palet, tikla: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = tikla)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(etiket, color = palet.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(deger, color = palet.accentText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Icon(
+            Icons.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palet.muted,
+            modifier = Modifier.size(17.dp),
         )
     }
 }

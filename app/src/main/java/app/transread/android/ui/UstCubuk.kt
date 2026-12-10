@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -155,8 +156,15 @@ fun UstCubuk(
             )
         }
 
-        IconButton(onClick = onAramaAc, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Filled.Search, "Ara", tint = palet.muted)
+        // Ayarlar her zaman gorunur: tema, dil ve punto menusuz ulasilabilmeli.
+        IconButton(onClick = onAyarlar, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Filled.Settings, "Ayarlar", tint = palet.muted)
+        }
+
+        if (belgeVar) {
+            IconButton(onClick = onAramaAc, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Search, "Ara", tint = palet.muted)
+            }
         }
 
         var menuAcik by remember { mutableStateOf(false) }

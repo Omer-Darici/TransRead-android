@@ -74,6 +74,7 @@ import app.transread.android.pdf.PdfBelgesi
 import app.transread.android.ui.AltCubuk
 import app.transread.android.ui.AyarlarPaneli
 import app.transread.android.ui.BosEkran
+import app.transread.android.ui.DilSecici
 import app.transread.android.ui.GitPenceresi
 import app.transread.android.ui.IcindekilerPaneli
 import app.transread.android.ui.IslemKatmani
@@ -165,6 +166,7 @@ fun TransReadApp(baslangicUri: Uri? = null) {
     var arama by remember { mutableStateOf("") }
     var aramaIndeks by remember { mutableIntStateOf(0) }
     var ayarlarAcik by remember { mutableStateOf(false) }
+    var dilAcik by remember { mutableStateOf(false) }
     var gitAcik by remember { mutableStateOf(false) }
     var icindekilerAcik by remember { mutableStateOf(false) }
     var icindekiler by remember { mutableStateOf<List<Baslik>>(emptyList()) }
@@ -441,7 +443,7 @@ fun TransReadApp(baslangicUri: Uri? = null) {
         Box(Modifier.fillMaxSize().background(palet.panel)) {
             Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
                 val altBilgi = when {
-                    belge == null -> "PDF'i telefonda oku"
+                    belge == null -> "PDF'i telefonda oku · ${Diller.ad(hedef)}"
                     hazirlaniyor -> "PDF açılıyor"
                     else -> buildString {
                         append("sayfa ${mevcutSayfa + 1} / ${belge?.sayfaSayisi ?: 0}")
@@ -498,6 +500,10 @@ fun TransReadApp(baslangicUri: Uri? = null) {
                         belge == null -> BosEkran(
                             palet = palet,
                             sonBelge = sonAd?.takeIf { sonUri != null },
+                            dilAdi = Diller.ad(hedef),
+                            temaAdi = tema.etiket,
+                            onDil = { dilAcik = true },
+                            onTema = { ayarlarAcik = true },
                             onDevam = {
                                 val uri = sonUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
                                 if (uri == null) {
@@ -681,6 +687,23 @@ fun TransReadApp(baslangicUri: Uri? = null) {
                     onbellekBoyut = 0
                 },
                 onKapat = { ayarlarAcik = false },
+            )
+        }
+
+        if (dilAcik) {
+            DilSecici(
+                palet = palet,
+                hedef = hedef,
+                onHedef = {
+                    hedef = it
+                    ayar.edit().putString("hedef", it).apply()
+                    durumlar.keys.toList().forEach { i ->
+                        val d = durumlar[i] ?: return@forEach
+                        durumlar[i] = d.copy(ceviriler = emptyMap(), ceviriyor = d.bloklar.isNotEmpty())
+                        kapsam.launch { sayfaHazirla(i) }
+                    }
+                },
+                onKapat = { dilAcik = false },
             )
         }
 

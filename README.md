@@ -78,6 +78,14 @@ olarak, özgün dildeki karşılığını ise altında gösterir.
 
 ### Sürüm notları
 
+**1.1.1**
+
+- Boş ekranda **çeviri dili** ve **tema** satırları: dil listesi ve tema seçimi
+  artık menüde saklı değil. Üst çubukta her zaman görünen ayarlar düğmesi var.
+- Üst çubuk alt bilgisi hedef dili gösterir (`PDF'i telefonda oku · Almanca`).
+- Boş ekran küçük telefonlarda taşmıyor: kaydırılabilir, gezinme çubuğu payı
+  eklendi.
+
 **1.1.0**
 
 - Sayfa kartı, durum etiketleri, boş ekran ve ayarlar paneli yenilendi.
