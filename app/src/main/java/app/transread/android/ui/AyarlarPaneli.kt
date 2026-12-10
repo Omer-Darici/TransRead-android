@@ -1,0 +1,182 @@
+package app.transread.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.transread.android.metin.Diller
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AyarlarPaneli(
+    palet: Palet,
+    tema: Tema,
+    hedef: String,
+    onbellekBoyut: Int,
+    onTema: (Tema) -> Unit,
+    onHedef: (String) -> Unit,
+    onOnbellekTemizle: () -> Unit,
+    onKapat: () -> Unit,
+) {
+    val durum = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var dilSecici by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onKapat,
+        sheetState = durum,
+        containerColor = palet.surface,
+        contentColor = palet.text,
+        scrimColor = palet.bg.copy(alpha = 0.6f),
+    ) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+            Text("Ayarlar", style = MaterialTheme.typography.titleLarge, color = palet.text)
+            Spacer(Modifier.height(18.dp))
+
+            // --- Hedef dil ---
+            Text("Hedef dil", color = palet.muted, fontSize = 11.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palet.panel, RoundedCornerShape(10.dp))
+                    .clickable { dilSecici = true }
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(Diller.ad(hedef), color = palet.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("değiştir", color = palet.accentText, fontSize = 12.sp)
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // --- Tema ---
+            Text("Tema", color = palet.muted, fontSize = 11.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tema.entries.forEach { secenek ->
+                    val secili = secenek == tema
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                if (secili) palet.accent else palet.panel,
+                                RoundedCornerShape(9.dp),
+                            )
+                            .clickable { onTema(secenek) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            secenek.etiket,
+                            color = if (secili) palet.onAccent else palet.muted,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (secili) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // --- Onbellek ---
+            HorizontalDivider(color = palet.border)
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Çeviri önbelleği", color = palet.text, fontSize = 13.5.sp)
+                    Text(
+                        "$onbellekBoyut kayıt · aynı metin tekrar çevrilmez",
+                        color = palet.muted,
+                        fontSize = 11.5.sp,
+                    )
+                }
+                TextButton(onClick = onOnbellekTemizle) {
+                    Text("Temizle", color = palet.err, fontSize = 12.5.sp)
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Çeviri Google'ın ücretsiz uç noktasına gider; olmazsa MyMemory " +
+                    "denenir. PDF cihazdan çıkmaz, yalnızca metin parçaları gönderilir.",
+                color = palet.muted,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+            )
+        }
+    }
+
+    if (dilSecici) {
+        AlertDialog(
+            onDismissRequest = { dilSecici = false },
+            containerColor = palet.surface,
+            title = { Text("Hedef dil", color = palet.text) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(Diller.LISTE.filter { it.kod != "auto" }) { dil ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onHedef(dil.kod)
+                                    dilSecici = false
+                                }
+                                .padding(vertical = 11.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                dil.ad,
+                                color = if (dil.kod == hedef) palet.accentText else palet.text,
+                                fontSize = 14.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (dil.kod == hedef) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = palet.accentText,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { dilSecici = false }) { Text("Kapat", color = palet.accentText) }
+            },
+        )
+    }
+}

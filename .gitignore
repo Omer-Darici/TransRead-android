@@ -1,0 +1,21 @@
+# Gradle / derleme ciktilari
+.gradle/
+build/
+app/build/
+local.properties
+
+# Imzalama: anahtar ve parolalar depoda TUTULMAZ
+keystore.properties
+*.jks
+*.keystore
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Isletim sistemi
+.DS_Store
+Thumbs.db

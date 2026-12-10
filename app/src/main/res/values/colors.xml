@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pencerenin ilk karesi beyaz parlamasin: uygulama koyu temayla acilir. -->
+    <color name="bg">#0E0F10</color>
+    <color name="accent">#2F62A8</color>
+</resources>

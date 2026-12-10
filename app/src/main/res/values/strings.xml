@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TransRead</string>
+    <string name="ac">PDF aç</string>
+    <string name="ornek">Örnek belge</string>
+    <string name="ayarlar">Ayarlar</string>
+    <string name="arama">Ara</string>
+    <string name="kapat">Kapat</string>
+</resources>

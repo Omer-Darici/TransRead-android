@@ -1,0 +1,75 @@
+# TransRead — Android
+
+PDF'i telefonda çevirir ve çeviriyi **sayfanın üzerine** oturtur. Masaüstü ve
+web sürümüyle aynı arayüz, aynı çeviri mantığı, aynı beş tema.
+
+Kotlin + Jetpack Compose. Derleme adımı dışında bağımlılık yok, sunucu yok:
+PDF cihazdan çıkmaz, yalnızca metin parçaları çeviri servisine gider.
+
+## Android Studio
+
+1. **File → Open** → bu klasörü (`android/`) seçin.
+2. Gradle eşitlemesi biterken SDK 37 ve JDK 17+ kurulu olmalı
+   (Android Studio kendi JDK'sını getirir).
+3. **Run ▶** — cihaz veya emülatör.
+
+Proje standart Gradle düzeninde: `settings.gradle.kts`, `gradle/wrapper/`,
+`app/`. `local.properties` makineye özel olduğu için depoda yoktur; Android
+Studio ilk açılışta kendisi üretir.
+
+## Derleme
+
+```bash
+./gradlew assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease    # imzalı APK (keystore.properties varsa)
+./gradlew test               # JVM birim testleri
+```
+
+`assembleRelease` için depoda **olmayan** `keystore.properties` gerekir:
+
+```properties
+storeFile=/yol/transread-release.jks
+storePassword=…
+keyAlias=transread
+keyPassword=…
+```
+
+Dosya yoksa release derlemesi debug anahtarıyla imzalanır: proje yine açılır
+ve çalışır, yalnızca yayına uygun imza olmaz.
+
+## Nasıl çalışıyor
+
+| Katman | Ne yapar |
+|---|---|
+| `pdf/PdfBelgesi` | `PdfRenderer` sayfayı **görüntü** olarak çizer; PDFBox metni **konumlu** çıkarır (`PdfRenderer` metin vermez) |
+| `metin/MetinCikarici` | Parçacıkları satıra, satırları paragrafa çevirir — `web/js/blocks.js` ve `core/pdf_engine.py` ile **aynı eşikler** |
+| `ceviri/Ceviri` | Google `gtx` URL'leri, yanıt ayrıştırma, sözlük (`dt=bd`) |
+| `ceviri/CeviriServisi` | Toplu istek + tek tek yeniden deneme + önbellek |
+| `ui/SayfaGorunumu` | Çeviriyi blok kutusuna sığdırıp çizer; dokunulan kelimeyi **çizilmiş çeviri** düzeni üzerinde bulur |
+
+Metin çıkarma eşikleri üç sürümde de aynı olduğu için aynı PDF'te aynı
+bloklar oluşur. Regresyon külliyatı kök dizinde: `tools/pdf_kontrol.mjs`.
+
+### Dokunma
+
+Seçim, sayfada **görünen** metin üzerinde kurulur: vurgu çerçevesi harflerle
+birebir hizalanır ve seçilen kelime çeviridir. Kart, seçilen kelimeyi başlık
+olarak, özgün dildeki karşılığını ise altında gösterir.
+
+- **Tek dokunma** → kelimenin özgün dildeki karşılığı + diğer anlamları +
+  karşılığın özgün cümle içindeki yeri
+- **Uzun basma** → bloğun tamamı, özgün metniyle (ağ gerekmez)
+- **Ara** (büyüteç) → çevrilmiş metinde arama, sonuçlar sayfa sayfa
+
+## Bilinen sınırlar
+
+- Taranmış (görüntü) PDF'lerde metin katmanı yoktur; sayfa "metin katmanı yok"
+  der ve çeviri yapılmaz.
+- Google'ın ücretsiz uç noktası resmî API değildir; yoğun kullanımda
+  sınırlandırılabilir. Yedek olarak MyMemory denenir (kaynak dil belliyse).
+- Çok büyük dosyalarda ilk açılış yavaşlar: sayfalar tembel işlenir, görüntü
+  önbelleği 4–6 sayfa ile sınırlıdır.
+
+## Lisans
+
+PolyForm Noncommercial 1.0.0 — bkz. `LICENSE.md`.
