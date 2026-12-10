@@ -36,7 +36,8 @@ enum class UiDil(val kod: String, val etiket: String) {
  */
 private val METINLER: Map<String, List<String>> = mapOf(
     // --- genel ---
-    "app.title" to listOf("PDF çevirici", "PDF translator", "PDF-Übersetzer", "Traductor PDF"),
+    // Marka adi cevrilmez.
+    "app.title" to listOf("TransRead", "TransRead", "TransRead", "TransRead"),
     "app.opening" to listOf("PDF açılıyor…", "Opening PDF…", "PDF wird geöffnet…", "Abriendo PDF…"),
     "app.subtitle" to listOf(
         "PDF'i telefonda oku", "Read PDFs on your phone",

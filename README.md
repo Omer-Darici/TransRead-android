@@ -91,6 +91,11 @@ diliyle aynıdır.
 
 ### Sürüm notları
 
+**1.1.3**
+
+- Üst çubukta belge açık değilken uygulamanın adı yazıyor: **TransRead**
+  (dört arayüz dilinde de çevrilmez).
+
 **1.1.2**
 
 - Arayüz dili: Türkçe, English, Deutsch, Español. Seçim anında uygulanır
