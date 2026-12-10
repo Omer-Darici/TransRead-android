@@ -44,6 +44,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +76,9 @@ import app.transread.android.ui.AltCubuk
 import app.transread.android.ui.AyarlarPaneli
 import app.transread.android.ui.BosEkran
 import app.transread.android.ui.DilSecici
+import app.transread.android.ui.Sozluk
+import app.transread.android.ui.UiDil
+import app.transread.android.ui.YerelSozluk
 import app.transread.android.ui.GitPenceresi
 import app.transread.android.ui.IcindekilerPaneli
 import app.transread.android.ui.IslemKatmani
@@ -144,8 +148,19 @@ fun TransReadApp(baslangicUri: Uri? = null) {
 
     DisposableEffect(Unit) { onDispose { konusucu.birak() } }
 
+    var arayuz by remember {
+        mutableStateOf(UiDil.bul(ayar.getString("arayuz", UiDil.sistem().kod)))
+    }
+    // Metinler tek yerden: secim degisince CompositionLocal tum ekranlari
+    // yeniden cizer, Activity yeniden olusturulmaz.
+    val ui = Sozluk(arayuz)
+
     var tema by remember { mutableStateOf(Tema.bul(ayar.getString("tema", "dark"))) }
-    var hedef by remember { mutableStateOf(ayar.getString("hedef", "tr") ?: "tr") }
+    // Ilk acilista hedef dil arayuz diliyle ayni olsun: Almanca arayuz acan
+    // kullanici Almanca ceviri bekler. Sonra degistirilebilir.
+    var hedef by remember {
+        mutableStateOf(ayar.getString("hedef", null) ?: arayuz.kod)
+    }
     var gece by remember { mutableStateOf(ayar.getBoolean("gece", false)) }
     var puntoOlcek by remember { mutableFloatStateOf(ayar.getFloat("punto", 1f)) }
     var onbellekBoyut by remember { mutableIntStateOf(onbellek.boyut()) }
@@ -193,7 +208,7 @@ fun TransReadApp(baslangicUri: Uri? = null) {
             secim = null
             val yeni = withContext(Dispatchers.IO) { runCatching { ac() }.getOrElse { null } }
             if (yeni == null) {
-                hata = "PDF açılamadı. Dosya bozuk veya şifreli olabilir."
+                hata = ui["toast.openFailed"]
                 hazirlaniyor = false
                 return@launch
             }
@@ -400,7 +415,7 @@ fun TransReadApp(baslangicUri: Uri? = null) {
     fun paylas() {
         val belgeAnlik = belge ?: return
         val sayfaSayisi = belgeAnlik.sayfaSayisi
-        islem = Islem("Çevrilmiş PDF hazırlanıyor", 0f, "sayfa 0 / $sayfaSayisi")
+        islem = Islem(ui["exp.title"], 0f, "${ui["common.page"]} 0 / $sayfaSayisi")
 
         kapsam.launch {
             val dosya = DisaAktar.hedefDosya(
@@ -414,328 +429,335 @@ fun TransReadApp(baslangicUri: Uri? = null) {
                     hedef = dosya,
                 ) { i, toplam ->
                     islem = Islem(
-                        "Çevrilmiş PDF hazırlanıyor",
+                        ui["exp.title"],
                         if (toplam > 0) i.toFloat() / toplam else null,
-                        "sayfa ${(i + 1).coerceAtMost(toplam)} / $toplam",
+                        "${ui["common.page"]} ${(i + 1).coerceAtMost(toplam)} / $toplam",
                     )
                 }
             }
             islem = null
-            sonuc.onSuccess { paylasDosya(context, it) }
+            sonuc.onSuccess { paylasDosya(context, it, ui["exp.share"], ui["toast.shareFailed"]) }
                 .onFailure {
-                    Toast.makeText(context, "PDF oluşturulamadı", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, ui["toast.pdfFailed"], Toast.LENGTH_LONG).show()
                 }
         }
     }
 
-    TransReadTema(tema) {
-        // Durum cubugu ikonlari temanin koyuluguna gore secilir: acik temada
-        // beyaz ikon beyaz zeminde kayboluyordu.
-        val gorunum = LocalView.current
-        LaunchedEffect(tema) {
-            val pencere = (gorunum.context as? android.app.Activity)?.window ?: return@LaunchedEffect
-            androidx.core.view.WindowCompat.getInsetsController(pencere, gorunum).apply {
-                isAppearanceLightStatusBars = !palet.karanlik
-                isAppearanceLightNavigationBars = !palet.karanlik
-            }
-        }
-
-        Box(Modifier.fillMaxSize().background(palet.panel)) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-                val altBilgi = when {
-                    belge == null -> "PDF'i telefonda oku · ${Diller.ad(hedef)}"
-                    hazirlaniyor -> "PDF açılıyor"
-                    else -> buildString {
-                        append("sayfa ${mevcutSayfa + 1} / ${belge?.sayfaSayisi ?: 0}")
-                        if (durumlar.values.any { it.ceviriyor }) append(" · çevriliyor")
-                        append(" · ${Diller.ad(hedef)}")
-                    }
+    CompositionLocalProvider(YerelSozluk provides ui) {
+        TransReadTema(tema) {
+            // Durum cubugu ikonlari temanin koyuluguna gore secilir: acik temada
+            // beyaz ikon beyaz zeminde kayboluyordu.
+            val gorunum = LocalView.current
+            LaunchedEffect(tema) {
+                val pencere = (gorunum.context as? android.app.Activity)?.window ?: return@LaunchedEffect
+                androidx.core.view.WindowCompat.getInsetsController(pencere, gorunum).apply {
+                    isAppearanceLightStatusBars = !palet.karanlik
+                    isAppearanceLightNavigationBars = !palet.karanlik
                 }
+            }
 
-                UstCubuk(
-                    palet = palet,
-                    dosyaAdi = dosyaAdi,
-                    altBilgi = altBilgi,
-                    aramaAcik = aramaAcik,
-                    arama = arama,
-                    sonucSayisi = eslesenSayfalar.size,
-                    sonucIndeks = if (eslesenSayfalar.isEmpty()) 0 else aramaIndeks + 1,
-                    onAramaAc = {
-                        // Arama acilirken secim karti kapanir: kart sayfayi ortuyor
-                        // ve eslesme vurgulari altinda kaliyordu.
-                        secim = null
-                        aramaAcik = true
-                    },
-                    onAramaKapat = {
-                        aramaAcik = false
-                        arama = ""
-                        odak.clearFocus()
-                    },
-                    onArama = { arama = it },
-                    onIleri = { aramayaGit(1) },
-                    onGeri = { aramayaGit(-1) },
-                    onAyarlar = { ayarlarAcik = true },
-                    onIcindekiler = {
-                        icindekilerAcik = true
-                        if (icindekiler.isEmpty()) {
-                            val belgeAnlik = belge ?: return@UstCubuk
-                            kapsam.launch {
-                                icindekiler = withContext(Dispatchers.IO) {
-                                    runCatching { belgeAnlik.icindekiler() }.getOrDefault(emptyList())
+            Box(Modifier.fillMaxSize().background(palet.panel)) {
+                Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+                    val altBilgi = when {
+                        belge == null -> "${ui["app.subtitle"]} · ${ui.dilAdi(hedef)}"
+                        hazirlaniyor -> "PDF açılıyor"
+                        else -> buildString {
+                            append("${ui["common.page"]} ${mevcutSayfa + 1} / ${belge?.sayfaSayisi ?: 0}")
+                            if (durumlar.values.any { it.ceviriyor }) append(" · ${ui["common.translating"]}")
+                            append(" · ${ui.dilAdi(hedef)}")
+                        }
+                    }
+
+                    UstCubuk(
+                        palet = palet,
+                        dosyaAdi = dosyaAdi,
+                        altBilgi = altBilgi,
+                        aramaAcik = aramaAcik,
+                        arama = arama,
+                        sonucSayisi = eslesenSayfalar.size,
+                        sonucIndeks = if (eslesenSayfalar.isEmpty()) 0 else aramaIndeks + 1,
+                        onAramaAc = {
+                            // Arama acilirken secim karti kapanir: kart sayfayi ortuyor
+                            // ve eslesme vurgulari altinda kaliyordu.
+                            secim = null
+                            aramaAcik = true
+                        },
+                        onAramaKapat = {
+                            aramaAcik = false
+                            arama = ""
+                            odak.clearFocus()
+                        },
+                        onArama = { arama = it },
+                        onIleri = { aramayaGit(1) },
+                        onGeri = { aramayaGit(-1) },
+                        onAyarlar = { ayarlarAcik = true },
+                        onIcindekiler = {
+                            icindekilerAcik = true
+                            if (icindekiler.isEmpty()) {
+                                val belgeAnlik = belge ?: return@UstCubuk
+                                kapsam.launch {
+                                    icindekiler = withContext(Dispatchers.IO) {
+                                        runCatching { belgeAnlik.icindekiler() }.getOrDefault(emptyList())
+                                    }
                                 }
                             }
-                        }
-                    },
-                    onSayfayaGit = { gitAcik = true },
-                    onPaylas = { paylas() },
-                    belgeVar = belge != null,
-                    onBelgeAc = { secici.launch(arrayOf("application/pdf")) },
-                    onBelgeKapat = { belgeKapat() },
-                )
+                        },
+                        onSayfayaGit = { gitAcik = true },
+                        onPaylas = { paylas() },
+                        belgeVar = belge != null,
+                        onBelgeAc = { secici.launch(arrayOf("application/pdf")) },
+                        onBelgeKapat = { belgeKapat() },
+                    )
 
-                Box(Modifier.weight(1f).background(palet.bg)) {
-                    when {
-                        hazirlaniyor -> Ortalanmis("PDF açılıyor…", palet)
-                        hata != null -> Ortalanmis(hata ?: "", palet)
-                        belge == null -> BosEkran(
-                            palet = palet,
-                            sonBelge = sonAd?.takeIf { sonUri != null },
-                            dilAdi = Diller.ad(hedef),
-                            temaAdi = tema.etiket,
-                            onDil = { dilAcik = true },
-                            onTema = { ayarlarAcik = true },
-                            onDevam = {
-                                val uri = sonUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
-                                if (uri == null) {
-                                    Toast.makeText(context, "Belge bulunamadı", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    belgeAc(uri, ayar.getInt("sonSayfa", 0)) { PdfBelgesi.ac(context, uri) }
-                                }
-                            },
-                            onAc = { secici.launch(arrayOf("application/pdf")) },
-                            onOrnek = { belgeAc { PdfBelgesi.ac(context, "ornek.pdf", "ornek.pdf") } },
-                        )
-                        else -> {
-                            val sayfaSayisi = belge?.sayfaSayisi ?: 0
-                            BoxWithConstraints(Modifier.fillMaxSize()) {
-                                val icerikGenislik = maxWidth * zoom
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        // Iki parmak yakinlastirma. Tek parmak
-                                        // kaydirmayi engellememek icin yalnizca
-                                        // iki+ parmak varken tuketilir.
-                                        .pointerInput(Unit) {
-                                            awaitEachGesture {
-                                                awaitFirstDown(requireUnconsumed = false)
-                                                do {
-                                                    val olay = awaitPointerEvent()
-                                                    if (olay.changes.count { it.pressed } >= 2) {
-                                                        val z = olay.calculateZoom()
-                                                        if (z.isFinite() && z != 1f) {
-                                                            zoom = (zoom * z)
-                                                                .coerceIn(EN_AZ_ZOOM, EN_COK_ZOOM)
+                    Box(Modifier.weight(1f).background(palet.bg)) {
+                        when {
+                            hazirlaniyor -> Ortalanmis(ui["app.opening"], palet)
+                            hata != null -> Ortalanmis(hata ?: "", palet)
+                            belge == null -> BosEkran(
+                                palet = palet,
+                                sonBelge = sonAd?.takeIf { sonUri != null },
+                                dilAdi = ui.dilAdi(hedef),
+                                temaAdi = ui.tema(tema.anahtar),
+                                onDil = { dilAcik = true },
+                                onTema = { ayarlarAcik = true },
+                                onDevam = {
+                                    val uri = sonUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                                    if (uri == null) {
+                                        Toast.makeText(context, ui["toast.noDoc"], Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        belgeAc(uri, ayar.getInt("sonSayfa", 0)) { PdfBelgesi.ac(context, uri) }
+                                    }
+                                },
+                                onAc = { secici.launch(arrayOf("application/pdf")) },
+                                onOrnek = { belgeAc { PdfBelgesi.ac(context, "ornek.pdf", "ornek.pdf") } },
+                            )
+                            else -> {
+                                val sayfaSayisi = belge?.sayfaSayisi ?: 0
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    val icerikGenislik = maxWidth * zoom
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            // Iki parmak yakinlastirma. Tek parmak
+                                            // kaydirmayi engellememek icin yalnizca
+                                            // iki+ parmak varken tuketilir.
+                                            .pointerInput(Unit) {
+                                                awaitEachGesture {
+                                                    awaitFirstDown(requireUnconsumed = false)
+                                                    do {
+                                                        val olay = awaitPointerEvent()
+                                                        if (olay.changes.count { it.pressed } >= 2) {
+                                                            val z = olay.calculateZoom()
+                                                            if (z.isFinite() && z != 1f) {
+                                                                zoom = (zoom * z)
+                                                                    .coerceIn(EN_AZ_ZOOM, EN_COK_ZOOM)
+                                                            }
+                                                            olay.changes.forEach { it.consume() }
                                                         }
-                                                        olay.changes.forEach { it.consume() }
-                                                    }
-                                                } while (olay.changes.any { it.pressed })
-                                            }
-                                        },
-                                ) {
-                                    Box(Modifier.fillMaxSize().horizontalScroll(yatay)) {
-                                        LazyColumn(
-                                            state = liste,
-                                            modifier = Modifier
-                                                .width(icerikGenislik)
-                                                .fillMaxHeight(),
-                                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                                        ) {
-                                            items(count = sayfaSayisi) { index ->
-                                                SayfaOgesi(
-                                                    index = index,
-                                                    sayfaSayisi = sayfaSayisi,
-                                                    durum = durumlar[index] ?: SayfaDurumu(),
-                                                    palet = palet,
-                                                    rtl = Diller.rtl(hedef),
-                                                    gece = gece,
-                                                    puntoOlcek = puntoOlcek,
-                                                    vurgu = secim?.takeIf { it.sayfa == index }?.kutu,
-                                                    arama = if (aramaAcik) arama else "",
-                                                    onKelime = { secimYap(it) },
-                                                    onCumle = { secimYap(it) },
-                                                    onBosTik = { secim = null },
-                                                    onYukle = { sayfa ->
-                                                        kapsam.launch {
-                                                            if (durumlar[sayfa] == null) sayfaHazirla(sayfa)
-                                                            else if (durumlar[sayfa]?.bitmap == null) bitmapYukle(sayfa)
-                                                        }
-                                                    },
-                                                    onYenidenDene = { sayfa ->
-                                                        kapsam.launch { sayfaHazirla(sayfa) }
-                                                    },
-                                                )
+                                                    } while (olay.changes.any { it.pressed })
+                                                }
+                                            },
+                                    ) {
+                                        Box(Modifier.fillMaxSize().horizontalScroll(yatay)) {
+                                            LazyColumn(
+                                                state = liste,
+                                                modifier = Modifier
+                                                    .width(icerikGenislik)
+                                                    .fillMaxHeight(),
+                                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                            ) {
+                                                items(count = sayfaSayisi) { index ->
+                                                    SayfaOgesi(
+                                                        index = index,
+                                                        sayfaSayisi = sayfaSayisi,
+                                                        durum = durumlar[index] ?: SayfaDurumu(),
+                                                        palet = palet,
+                                                        rtl = Diller.rtl(hedef),
+                                                        gece = gece,
+                                                        puntoOlcek = puntoOlcek,
+                                                        vurgu = secim?.takeIf { it.sayfa == index }?.kutu,
+                                                        arama = if (aramaAcik) arama else "",
+                                                        onKelime = { secimYap(it) },
+                                                        onCumle = { secimYap(it) },
+                                                        onBosTik = { secim = null },
+                                                        onYukle = { sayfa ->
+                                                            kapsam.launch {
+                                                                if (durumlar[sayfa] == null) sayfaHazirla(sayfa)
+                                                                else if (durumlar[sayfa]?.bitmap == null) bitmapYukle(sayfa)
+                                                            }
+                                                        },
+                                                        onYenidenDene = { sayfa ->
+                                                            kapsam.launch { sayfaHazirla(sayfa) }
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
+
+                        // Ceviri ilerlemesi: herhangi bir sayfa cevriliyorsa ince serit.
+                        val ceviren = durumlar.values.any { it.ceviriyor }
+                        if (ceviren) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
+                                color = palet.accentText,
+                                trackColor = palet.border,
+                            )
+                        }
                     }
 
-                    // Ceviri ilerlemesi: herhangi bir sayfa cevriliyorsa ince serit.
-                    val ceviren = durumlar.values.any { it.ceviriyor }
-                    if (ceviren) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
-                            color = palet.accentText,
-                            trackColor = palet.border,
-                        )
+                    AnimatedVisibility(
+                        visible = secim != null,
+                        enter = slideInVertically { it } + fadeIn(),
+                        exit = slideOutVertically { it } + fadeOut(),
+                    ) {
+                        val aktif = secim
+                        if (aktif != null) {
+                            SecimKarti(
+                                secim = aktif,
+                                karsilik = secimCeviri,
+                                alternatifler = secimAlt,
+                                yukleniyor = secimYukleniyor,
+                                palet = palet,
+                                onKapat = { secim = null },
+                                onKopyala = {
+                                    val pano = context.getSystemService(ClipboardManager::class.java)
+                                    pano?.setPrimaryClip(ClipData.newPlainText("TransRead", aktif.kelime))
+                                    Toast.makeText(context, ui["toast.copied"], Toast.LENGTH_SHORT).show()
+                                },
+                                onSeslendir = {
+                                    val okundu = konusucu.konus(aktif.kelime, hedef)
+                                    if (!okundu) {
+                                        Toast.makeText(
+                                            context,
+                                            ui["toast.ttsMissing"],
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                },
+                            )
+                        }
                     }
-                }
 
-                AnimatedVisibility(
-                    visible = secim != null,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    val aktif = secim
-                    if (aktif != null) {
-                        SecimKarti(
-                            secim = aktif,
-                            karsilik = secimCeviri,
-                            alternatifler = secimAlt,
-                            yukleniyor = secimYukleniyor,
+                    if (belge != null && !hazirlaniyor) {
+                        AltCubuk(
                             palet = palet,
-                            onKapat = { secim = null },
-                            onKopyala = {
-                                val pano = context.getSystemService(ClipboardManager::class.java)
-                                pano?.setPrimaryClip(ClipData.newPlainText("TransRead", aktif.kelime))
-                                Toast.makeText(context, "Kopyalandı", Toast.LENGTH_SHORT).show()
-                            },
-                            onSeslendir = {
-                                val okundu = konusucu.konus(aktif.kelime, hedef)
-                                if (!okundu) {
-                                    Toast.makeText(
-                                        context,
-                                        "Bu dil için ses paketi yok. Ayarlar → Dil ve giriş → Metin okuma.",
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                }
-                            },
+                            sayfa = mevcutSayfa.coerceAtMost((belge?.sayfaSayisi ?: 1) - 1),
+                            sayfaSayisi = belge?.sayfaSayisi ?: 0,
+                            zoom = zoom,
+                            onOnceki = { sayfayaGit(mevcutSayfa - 1) },
+                            onSonraki = { sayfayaGit(mevcutSayfa + 1) },
+                            onGit = { gitAcik = true },
+                            onZoom = { zoom = it.coerceIn(EN_AZ_ZOOM, EN_COK_ZOOM) },
                         )
                     }
                 }
 
-                if (belge != null && !hazirlaniyor) {
-                    AltCubuk(
+                val anlikIslem = islem
+                if (anlikIslem != null) {
+                    IslemKatmani(
                         palet = palet,
-                        sayfa = mevcutSayfa.coerceAtMost((belge?.sayfaSayisi ?: 1) - 1),
-                        sayfaSayisi = belge?.sayfaSayisi ?: 0,
-                        zoom = zoom,
-                        onOnceki = { sayfayaGit(mevcutSayfa - 1) },
-                        onSonraki = { sayfayaGit(mevcutSayfa + 1) },
-                        onGit = { gitAcik = true },
-                        onZoom = { zoom = it.coerceIn(EN_AZ_ZOOM, EN_COK_ZOOM) },
+                        baslik = anlikIslem.baslik,
+                        oran = anlikIslem.oran,
+                        altYazi = anlikIslem.altYazi,
                     )
                 }
             }
 
-            val anlikIslem = islem
-            if (anlikIslem != null) {
-                IslemKatmani(
+            if (ayarlarAcik) {
+                AyarlarPaneli(
                     palet = palet,
-                    baslik = anlikIslem.baslik,
-                    oran = anlikIslem.oran,
-                    altYazi = anlikIslem.altYazi,
+                    tema = tema,
+                    arayuz = arayuz,
+                    hedef = hedef,
+                    onbellekBoyut = onbellekBoyut,
+                    gece = gece,
+                    puntoOlcek = puntoOlcek,
+                    onTema = {
+                        tema = it
+                        ayar.edit().putString("tema", it.anahtar).apply()
+                    },
+                    onArayuz = {
+                        arayuz = it
+                        ayar.edit().putString("arayuz", it.kod).apply()
+                    },
+                    onHedef = {
+                        hedef = it
+                        ayar.edit().putString("hedef", it).apply()
+                        // Yeni dilde sayfalar bastan cevrilir.
+                        durumlar.keys.toList().forEach { i ->
+                            val d = durumlar[i] ?: return@forEach
+                            durumlar[i] = d.copy(ceviriler = emptyMap(), ceviriyor = d.bloklar.isNotEmpty())
+                            kapsam.launch { sayfaHazirla(i) }
+                        }
+                    },
+                    onGece = {
+                        gece = it
+                        ayar.edit().putBoolean("gece", it).apply()
+                    },
+                    onPuntoOlcek = {
+                        puntoOlcek = it
+                        ayar.edit().putFloat("punto", it).apply()
+                    },
+                    onOnbellekTemizle = {
+                        onbellek.temizle()
+                        onbellekBoyut = 0
+                    },
+                    onKapat = { ayarlarAcik = false },
                 )
             }
-        }
 
-        if (ayarlarAcik) {
-            AyarlarPaneli(
-                palet = palet,
-                tema = tema,
-                hedef = hedef,
-                onbellekBoyut = onbellekBoyut,
-                gece = gece,
-                puntoOlcek = puntoOlcek,
-                onTema = {
-                    tema = it
-                    ayar.edit().putString("tema", it.anahtar).apply()
-                },
-                onHedef = {
-                    hedef = it
-                    ayar.edit().putString("hedef", it).apply()
-                    // Yeni dilde sayfalar bastan cevrilir.
-                    durumlar.keys.toList().forEach { i ->
-                        val d = durumlar[i] ?: return@forEach
-                        durumlar[i] = d.copy(ceviriler = emptyMap(), ceviriyor = d.bloklar.isNotEmpty())
-                        kapsam.launch { sayfaHazirla(i) }
-                    }
-                },
-                onGece = {
-                    gece = it
-                    ayar.edit().putBoolean("gece", it).apply()
-                },
-                onPuntoOlcek = {
-                    puntoOlcek = it
-                    ayar.edit().putFloat("punto", it).apply()
-                },
-                onOnbellekTemizle = {
-                    onbellek.temizle()
-                    onbellekBoyut = 0
-                },
-                onKapat = { ayarlarAcik = false },
-            )
-        }
+            if (dilAcik) {
+                DilSecici(
+                    palet = palet,
+                    hedef = hedef,
+                    onHedef = {
+                        hedef = it
+                        ayar.edit().putString("hedef", it).apply()
+                        durumlar.keys.toList().forEach { i ->
+                            val d = durumlar[i] ?: return@forEach
+                            durumlar[i] = d.copy(ceviriler = emptyMap(), ceviriyor = d.bloklar.isNotEmpty())
+                            kapsam.launch { sayfaHazirla(i) }
+                        }
+                    },
+                    onKapat = { dilAcik = false },
+                )
+            }
 
-        if (dilAcik) {
-            DilSecici(
-                palet = palet,
-                hedef = hedef,
-                onHedef = {
-                    hedef = it
-                    ayar.edit().putString("hedef", it).apply()
-                    durumlar.keys.toList().forEach { i ->
-                        val d = durumlar[i] ?: return@forEach
-                        durumlar[i] = d.copy(ceviriler = emptyMap(), ceviriyor = d.bloklar.isNotEmpty())
-                        kapsam.launch { sayfaHazirla(i) }
-                    }
-                },
-                onKapat = { dilAcik = false },
-            )
-        }
+            if (gitAcik) {
+                GitPenceresi(
+                    palet = palet,
+                    sayfaSayisi = belge?.sayfaSayisi ?: 1,
+                    mevcut = mevcutSayfa + 1,
+                    onGit = {
+                        gitAcik = false
+                        sayfayaGit(it - 1)
+                    },
+                    onKapat = { gitAcik = false },
+                )
+            }
 
-        if (gitAcik) {
-            GitPenceresi(
-                palet = palet,
-                sayfaSayisi = belge?.sayfaSayisi ?: 1,
-                mevcut = mevcutSayfa + 1,
-                onGit = {
-                    gitAcik = false
-                    sayfayaGit(it - 1)
-                },
-                onKapat = { gitAcik = false },
-            )
-        }
-
-        if (icindekilerAcik) {
-            IcindekilerPaneli(
-                palet = palet,
-                basliklar = icindekiler,
-                onGit = {
-                    icindekilerAcik = false
-                    sayfayaGit(it)
-                },
-                onKapat = { icindekilerAcik = false },
-            )
+            if (icindekilerAcik) {
+                IcindekilerPaneli(
+                    palet = palet,
+                    basliklar = icindekiler,
+                    onGit = {
+                        icindekilerAcik = false
+                        sayfayaGit(it)
+                    },
+                    onKapat = { icindekilerAcik = false },
+                )
+            }
         }
     }
 }
 
 /** Cevrilmis PDF'i sistem paylasim sayfasiyla gonderir. */
-private fun paylasDosya(context: Context, dosya: File) {
+private fun paylasDosya(context: Context, dosya: File, baslik: String, hata: String) {
     runCatching {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.dosya", dosya)
         val niyet = Intent(Intent.ACTION_SEND).apply {
@@ -744,9 +766,9 @@ private fun paylasDosya(context: Context, dosya: File) {
             putExtra(Intent.EXTRA_SUBJECT, dosya.name)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(niyet, "Çevrilmiş PDF'i paylaş"))
+        context.startActivity(Intent.createChooser(niyet, baslik))
     }.onFailure {
-        Toast.makeText(context, "Paylaşım açılamadı", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, hata, Toast.LENGTH_LONG).show()
     }
 }
 

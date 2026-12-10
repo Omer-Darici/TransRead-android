@@ -73,6 +73,8 @@ fun UstCubuk(
     onBelgeAc: () -> Unit,
     onBelgeKapat: () -> Unit,
 ) {
+    val ui = YerelSozluk.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -90,7 +92,7 @@ fun UstCubuk(
                 klavye?.show()
             }
             IconButton(onClick = onAramaKapat, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.ArrowBack, "Aramayı kapat", tint = palet.muted)
+                Icon(Icons.Filled.ArrowBack, ui["bar.searchClose"], tint = palet.muted)
             }
             Box(
                 Modifier
@@ -100,7 +102,7 @@ fun UstCubuk(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 if (arama.isEmpty()) {
-                    Text("Çeviride ara", color = palet.muted, fontSize = 13.5.sp)
+                    Text(ui["bar.searchHint"], color = palet.muted, fontSize = 13.5.sp)
                 }
                 BasicTextField(
                     value = arama,
@@ -123,13 +125,13 @@ fun UstCubuk(
             }
             IconButton(onClick = onGeri, enabled = sonucSayisi > 0, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    Icons.Filled.KeyboardArrowUp, "Önceki",
+                    Icons.Filled.KeyboardArrowUp, ui["bar.prev"],
                     tint = if (sonucSayisi > 0) palet.text else palet.border,
                 )
             }
             IconButton(onClick = onIleri, enabled = sonucSayisi > 0, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    Icons.Filled.KeyboardArrowDown, "Sonraki",
+                    Icons.Filled.KeyboardArrowDown, ui["bar.next"],
                     tint = if (sonucSayisi > 0) palet.text else palet.border,
                 )
             }
@@ -140,7 +142,7 @@ fun UstCubuk(
 
         Column(Modifier.weight(1f).padding(start = 9.dp, end = 4.dp)) {
             Text(
-                text = dosyaAdi ?: "PDF çevirici",
+                text = dosyaAdi ?: ui["app.title"],
                 color = palet.text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -158,35 +160,35 @@ fun UstCubuk(
 
         // Ayarlar her zaman gorunur: tema, dil ve punto menusuz ulasilabilmeli.
         IconButton(onClick = onAyarlar, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Filled.Settings, "Ayarlar", tint = palet.muted)
+            Icon(Icons.Filled.Settings, ui["bar.settings"], tint = palet.muted)
         }
 
         if (belgeVar) {
             IconButton(onClick = onAramaAc, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.Search, "Ara", tint = palet.muted)
+                Icon(Icons.Filled.Search, ui["bar.search"], tint = palet.muted)
             }
         }
 
         var menuAcik by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { menuAcik = true }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Filled.MoreVert, "Menü", tint = palet.muted)
+                Icon(Icons.Filled.MoreVert, ui["bar.menu"], tint = palet.muted)
             }
             DropdownMenu(
                 expanded = menuAcik,
                 onDismissRequest = { menuAcik = false },
                 containerColor = palet.surface,
             ) {
-                Oge("Belge aç", palet) { menuAcik = false; onBelgeAc() }
+                Oge(ui["menu.open"], palet) { menuAcik = false; onBelgeAc() }
                 if (belgeVar) {
-                    Oge("Belgeyi kapat", palet) { menuAcik = false; onBelgeKapat() }
+                    Oge(ui["menu.close"], palet) { menuAcik = false; onBelgeKapat() }
                     HorizontalDivider(color = palet.border)
-                    Oge("İçindekiler", palet) { menuAcik = false; onIcindekiler() }
-                    Oge("Sayfaya git", palet) { menuAcik = false; onSayfayaGit() }
-                    Oge("Paylaş", palet) { menuAcik = false; onPaylas() }
+                    Oge(ui["menu.toc"], palet) { menuAcik = false; onIcindekiler() }
+                    Oge(ui["menu.goto"], palet) { menuAcik = false; onSayfayaGit() }
+                    Oge(ui["menu.share"], palet) { menuAcik = false; onPaylas() }
                 }
                 HorizontalDivider(color = palet.border)
-                Oge("Ayarlar", palet) { menuAcik = false; onAyarlar() }
+                Oge(ui["bar.settings"], palet) { menuAcik = false; onAyarlar() }
             }
         }
     }

@@ -51,10 +51,12 @@ fun SecimKarti(
     onSeslendir: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val baslik = remember(secim) {
+    val ui = YerelSozluk.current
+
+    val baslik = remember(secim, ui) {
         if (secim.tam) {
             val adet = secim.kelime.split(Regex("\\s+")).count { it.isNotBlank() }
-            "$adet kelime"
+            "$adet ${ui["sel.words"]}"
         } else {
             secim.kelime
         }
@@ -62,7 +64,9 @@ fun SecimKarti(
 
     // "Cumlede" satiri kaynak dilde yazilir: cevrilmis bir kelimenin karsiligi
     // ancak ozgun cumlede anlam kazanir.
-    val satir = remember(secim, karsilik) { cumleVeVurgu(secim, karsilik) }
+    val satir = remember(secim, karsilik, ui) {
+        cumleVeVurgu(secim, karsilik, ui["sel.inSentence"], ui["sel.original"])
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -79,10 +83,10 @@ fun SecimKarti(
                     color = palet.text,
                     modifier = Modifier.weight(1f),
                 )
-                KartDugmesi(R.drawable.ic_kopyala, "Kopyala", palet, onKopyala)
-                KartDugmesi(R.drawable.ic_seslendir, "Seslendir", palet, onSeslendir)
+                KartDugmesi(R.drawable.ic_kopyala, ui["sel.copy"], palet, onKopyala)
+                KartDugmesi(R.drawable.ic_seslendir, ui["sel.speak"], palet, onSeslendir)
                 IconButton(onClick = onKapat, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Kapat", tint = palet.muted)
+                    Icon(Icons.Filled.Close, contentDescription = ui["common.close"], tint = palet.muted)
                 }
             }
 
@@ -96,7 +100,7 @@ fun SecimKarti(
                         trackColor = palet.hover,
                     )
                     Spacer(Modifier.height(10.dp))
-                    Text("çevriliyor…", color = palet.muted, fontSize = 12.sp)
+                    Text(ui["sel.translating"], color = palet.muted, fontSize = 12.sp)
                 }
                 !karsilik.isNullOrBlank() -> {
                     Text(
@@ -106,7 +110,7 @@ fun SecimKarti(
                     )
                 }
                 else -> {
-                    Text("karşılık bulunamadı", color = palet.muted, fontSize = 12.sp)
+                    Text(ui["sel.notFound"], color = palet.muted, fontSize = 12.sp)
                 }
             }
 
@@ -175,14 +179,19 @@ private data class CumleSatiri(val etiket: String, val metin: String, val vurgu:
  * paragraflarda bu satir gizlenir — kelimeyi icermeyen bir parca gostermek
  * yaniltiyordu.
  */
-private fun cumleVeVurgu(secim: KelimeSecimi, karsilik: String?): CumleSatiri {
+private fun cumleVeVurgu(
+    secim: KelimeSecimi,
+    karsilik: String?,
+    cumleEtiket: String,
+    orijinalEtiket: String,
+): CumleSatiri {
     if (secim.tam) return CumleSatiri("", "", "")
     val orijinal = secim.orijinal
     if (orijinal.isBlank()) return CumleSatiri("", "", "")
 
     // Blok cevrilmemis: secilen kelime zaten kaynak dilde.
     if (!secim.cevrilmis) {
-        return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, secim.kelime), secim.kelime)
+        return CumleSatiri(cumleEtiket, MetinCikarici.cumleBul(orijinal, secim.kelime), secim.kelime)
     }
 
     val adaylar = buildList {
@@ -196,18 +205,18 @@ private fun cumleVeVurgu(secim: KelimeSecimi, karsilik: String?): CumleSatiri {
 
     for (aday in adaylar) {
         if (sinirdaVar(orijinal, aday)) {
-            return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, aday), aday)
+            return CumleSatiri(cumleEtiket, MetinCikarici.cumleBul(orijinal, aday), aday)
         }
     }
     // Sinir gozetmeyen eslesme yalnizca cumleyi BULMAK icin kullanilir;
     // vurgu yapilmaz ("wall" -> "seawall" icinde isaretlenmemeli).
     for (aday in adaylar) {
         if (orijinal.contains(aday, ignoreCase = true)) {
-            return CumleSatiri("Cümlede", MetinCikarici.cumleBul(orijinal, aday), "")
+            return CumleSatiri(cumleEtiket, MetinCikarici.cumleBul(orijinal, aday), "")
         }
     }
     if (orijinal.length <= 240) {
-        return CumleSatiri("Orijinal", orijinal, "")
+        return CumleSatiri(orijinalEtiket, orijinal, "")
     }
     return CumleSatiri("", "", "")
 }

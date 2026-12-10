@@ -36,6 +36,7 @@ fun IcindekilerPaneli(
     onKapat: () -> Unit,
 ) {
     val durum = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val ui = YerelSozluk.current
 
     ModalBottomSheet(
         onDismissRequest = onKapat,
@@ -45,10 +46,10 @@ fun IcindekilerPaneli(
         scrimColor = palet.bg.copy(alpha = 0.6f),
     ) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 26.dp)) {
-            Text("İçindekiler", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = palet.text)
+            Text(ui["toc.title"], fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = palet.text)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (basliklar.isEmpty()) "Bu belgede yer imi yok" else "${basliklar.size} başlık",
+                if (basliklar.isEmpty()) ui["toc.empty"] else "${basliklar.size}",
                 color = palet.muted,
                 fontSize = 11.5.sp,
             )

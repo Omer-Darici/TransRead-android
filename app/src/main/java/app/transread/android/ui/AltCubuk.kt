@@ -50,6 +50,8 @@ fun AltCubuk(
     onGit: () -> Unit,
     onZoom: (Float) -> Unit,
 ) {
+    val ui = YerelSozluk.current
+
     Column(Modifier.fillMaxWidth().background(palet.panel)) {
         HorizontalDivider(color = palet.border)
         Row(
@@ -64,7 +66,7 @@ fun AltCubuk(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    Icons.Filled.KeyboardArrowLeft, "Önceki sayfa",
+                    Icons.Filled.KeyboardArrowLeft, ui["nav.prev"],
                     tint = if (sayfa > 0) palet.text else palet.border,
                 )
             }
@@ -91,7 +93,7 @@ fun AltCubuk(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    Icons.Filled.KeyboardArrowRight, "Sonraki sayfa",
+                    Icons.Filled.KeyboardArrowRight, ui["nav.next"],
                     tint = if (sayfa < sayfaSayisi - 1) palet.text else palet.border,
                 )
             }
@@ -144,6 +146,7 @@ fun GitPenceresi(
     onGit: (Int) -> Unit,
     onKapat: () -> Unit,
 ) {
+    val ui = YerelSozluk.current
     var secili by remember { mutableIntStateOf(mevcut) }
 
     androidx.compose.material3.AlertDialog(
@@ -151,15 +154,10 @@ fun GitPenceresi(
         containerColor = palet.surface,
         titleContentColor = palet.text,
         textContentColor = palet.muted,
-        title = { Text("Sayfaya git", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) },
+        title = { Text(ui["menu.goto"], fontSize = 16.sp, fontWeight = FontWeight.SemiBold) },
         text = {
             Column {
-                Text(
-                    "1 - $sayfaSayisi arası bir sayfa seçin",
-                    fontSize = 12.sp,
-                    color = palet.muted,
-                )
-                androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
                 androidx.compose.material3.Slider(
                     value = secili.toFloat(),
                     onValueChange = { secili = it.roundToInt() },
@@ -179,7 +177,7 @@ fun GitPenceresi(
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 Text(
-                    "Sayfa $secili",
+                    ui["goto.page"] + " $secili",
                     color = palet.text,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -188,12 +186,12 @@ fun GitPenceresi(
         },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = { onGit(secili) }) {
-                Text("Git", color = palet.accentText, fontWeight = FontWeight.Medium)
+                Text(ui["goto.ok"], color = palet.accentText, fontWeight = FontWeight.Medium)
             }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onKapat) {
-                Text("Vazgeç", color = palet.muted)
+                Text(ui["goto.cancel"], color = palet.muted)
             }
         },
     )

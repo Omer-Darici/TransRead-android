@@ -76,7 +76,26 @@ olarak, özgün dildeki karşılığını ise altında gösterir.
 | Seçim kartı | Kelime, özgün karşılığı, diğer anlamları, cümledeki yeri; kopyala ve seslendir |
 | Ayarlar | Hedef dil, beş tema, sayfa görünümü (normal / gece), çeviri punto ölçeği, önbellek |
 
+### Arayüz dili
+
+Arayüz dört dilde: **Türkçe, English, Deutsch, Español** (yalnızca mobil
+sürümde; masaüstü ve web tek dilli kalır). Seçim `Ayarlar → Arayüz dili` ve
+boş ekrandaki `Tema` satırının bulunduğu kutuda; ilk açılışta sistem dili
+kullanılır, dört dilin dışındaysa Türkçe.
+
+Metinler tek tabloda (`ui/UiDil.kt`, `METINLER`): anahtar başına dört sütun
+`[TR, EN, DE, ES]`. Eksik çeviri Türkçe'ye düşer, arayüz boş metin göstermez.
+Dil adları (`Almanca` / `German` / `Deutsch` / `alemán`) `Locale` üzerinden
+üretilir, ayrı tablo yok. Hedef dilin ilk açılıştaki varsayılanı arayüz
+diliyle aynıdır.
+
 ### Sürüm notları
+
+**1.1.2**
+
+- Arayüz dili: Türkçe, English, Deutsch, Español. Seçim anında uygulanır
+  (Activity yeniden oluşturulmaz), tema adları ve dil adları da çevrilir.
+- Hedef dilin varsayılanı arayüz dili.
 
 **1.1.1**
 

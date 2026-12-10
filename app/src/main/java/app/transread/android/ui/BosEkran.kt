@@ -54,6 +54,8 @@ fun BosEkran(
     onDil: () -> Unit,
     onTema: () -> Unit,
 ) {
+    val ui = YerelSozluk.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -76,7 +78,7 @@ fun BosEkran(
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "Çeviri sayfanın üzerine otursun",
+            ui["empty.headline"],
             color = palet.text,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
@@ -84,8 +86,7 @@ fun BosEkran(
         )
         Spacer(Modifier.height(7.dp))
         Text(
-            "İngilizce bir PDF açın. Punto, satır aralığı ve hizalama yerinde kalır; " +
-                "çeviri orijinal metnin tam üstüne yazılır.",
+            ui["empty.body"],
             color = palet.muted,
             fontSize = 12.5.sp,
             lineHeight = 18.sp,
@@ -94,9 +95,9 @@ fun BosEkran(
 
         Spacer(Modifier.height(22.dp))
 
-        BirincilDugme("PDF aç", palet, onAc)
+        BirincilDugme(ui["empty.open"], palet, onAc)
         Spacer(Modifier.height(10.dp))
-        IkincilDugme("Örnek belgeyi dene", palet, onOrnek)
+        IkincilDugme(ui["empty.sample"], palet, onOrnek)
 
         // Uygulama "yalnizca Turkce" gibi durmasin: hedef dil ve tema burada,
         // tek dokunusla. Ayarlar panelinde de var; buradaki kisayol kesif icin.
@@ -108,9 +109,9 @@ fun BosEkran(
                 .background(palet.surface)
                 .border(1.dp, palet.border, RoundedCornerShape(12.dp)),
         ) {
-            AyarSatiri("Çeviri dili", dilAdi, palet, onDil)
+            AyarSatiri(ui["empty.lang"], dilAdi, palet, onDil)
             Box(Modifier.fillMaxWidth().height(1.dp).background(palet.border))
-            AyarSatiri("Tema", temaAdi, palet, onTema)
+            AyarSatiri(ui["empty.theme"], temaAdi, palet, onTema)
         }
 
         if (sonBelge != null) {
@@ -124,7 +125,7 @@ fun BosEkran(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Kaldığın yerden devam et", color = palet.accentText, fontSize = 12.sp)
+                    Text(ui["empty.resume"], color = palet.accentText, fontSize = 12.sp)
                     Text(
                         sonBelge,
                         color = palet.muted,
@@ -147,7 +148,7 @@ fun BosEkran(
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "PDF cihazdan çıkmaz, yalnızca metin parçaları gider.",
+            ui["empty.privacy"],
             color = palet.muted,
             fontSize = 10.5.sp,
             textAlign = TextAlign.Center,

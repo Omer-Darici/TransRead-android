@@ -66,6 +66,8 @@ fun SayfaOgesi(
     onYenidenDene: (Int) -> Unit,
     onBosTik: () -> Unit = {},
 ) {
+    val ui = YerelSozluk.current
+
     LaunchedEffect(index, durum.bitmap == null) { onYukle(index) }
 
     val sekil = RoundedCornerShape(12.dp)
@@ -117,11 +119,11 @@ fun SayfaOgesi(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (durum.ceviriyor) {
-                    Etiket("çevriliyor", palet.warn, palet.surface, palet.warn.copy(alpha = 0.45f))
+                    Etiket(ui["common.translating"], palet.warn, palet.surface, palet.warn.copy(alpha = 0.45f))
                 }
                 if (durum.hata && !durum.ceviriyor) {
                     Etiket(
-                        metin = "eksik çeviri · yeniden dene",
+                        metin = ui["page.partial"],
                         renk = palet.err,
                         arka = palet.surface,
                         kenar = palet.err.copy(alpha = 0.45f),
@@ -130,7 +132,7 @@ fun SayfaOgesi(
                     )
                 }
                 if (metinYok) {
-                    Etiket("metin katmanı yok", palet.err, palet.surface, palet.err.copy(alpha = 0.45f))
+                    Etiket(ui["page.noText"], palet.err, palet.surface, palet.err.copy(alpha = 0.45f))
                 }
             }
         }
@@ -190,7 +192,7 @@ private fun Iskelet(palet: Palet) {
                 strokeWidth = 2.dp,
             )
             Spacer(Modifier.height(10.dp))
-            Text("sayfa hazırlanıyor", color = palet.muted, fontSize = 11.sp)
+            Text(YerelSozluk.current["page.preparing"], color = palet.muted, fontSize = 11.sp)
         }
     }
 }
@@ -211,14 +213,14 @@ private fun MetinYokNotu(palet: Palet) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = palet.muted, modifier = Modifier.size(22.dp))
             Spacer(Modifier.height(8.dp))
             Text(
-                "Metin katmanı yok",
+                YerelSozluk.current["page.noTextTitle"],
                 color = palet.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "Bu sayfa taranmış bir görüntü. Çeviri için PDF'te seçilebilir metin olmalı.",
+                YerelSozluk.current["page.noTextBody"],
                 color = palet.muted,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
