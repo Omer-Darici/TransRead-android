@@ -6,6 +6,10 @@ web sürümüyle aynı arayüz, aynı çeviri mantığı, aynı beş tema.
 Kotlin + Jetpack Compose. Derleme adımı dışında bağımlılık yok, sunucu yok:
 PDF cihazdan çıkmaz, yalnızca metin parçaları çeviri servisine gider.
 
+[**⬇ APK indir**](https://github.com/Omer-Darici/TransRead-android/releases/latest) — Android 8.0
+(API 26) ve üzeri. Kurulum için "bilinmeyen kaynaklardan yüklemeye izin ver"
+gerekir.
+
 ## Android Studio
 
 1. **File → Open** → bu klasörü (`android/`) seçin.
